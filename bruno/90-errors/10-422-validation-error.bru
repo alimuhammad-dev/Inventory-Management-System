@@ -1,0 +1,29 @@
+meta {
+  name: 422 validation error
+  type: http req
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/categories
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": ""
+  }
+}
+
+assert {
+  res.status: eq 422
+}

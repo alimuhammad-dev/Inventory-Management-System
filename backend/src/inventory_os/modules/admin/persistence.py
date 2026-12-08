@@ -1,0 +1,1 @@
+"""admin module persistence layer."""

@@ -1,0 +1,35 @@
+meta {
+  name: Create customer
+  type: http req
+  seq: 34
+}
+
+post {
+  url: {{baseUrl}}/api/v1/customers
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Customer",
+    "email": "customer@bruno.example"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("customerId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

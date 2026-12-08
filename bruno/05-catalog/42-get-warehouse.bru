@@ -1,0 +1,22 @@
+meta {
+  name: Get warehouse
+  type: http req
+  seq: 42
+}
+
+get {
+  url: {{baseUrl}}/api/v1/warehouses/{{wh1Id}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

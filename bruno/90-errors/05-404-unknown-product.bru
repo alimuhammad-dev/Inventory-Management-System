@@ -1,0 +1,22 @@
+meta {
+  name: 404 unknown product
+  type: http req
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products/00000000-0000-0000-0000-000000000000
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 404
+}

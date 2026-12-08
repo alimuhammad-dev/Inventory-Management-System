@@ -1,0 +1,120 @@
+{
+  "review": "InventoryOS backend pre-production review",
+  "reviewed_at": "2026-12-08",
+  "scope": "backend/src/inventory_os (core, modules: auth, organizations, catalog, inventory, purchasing, sales, imports, analytics, admin), backend/migrations/versions/0001-0007, tests/conftest.py",
+  "verdict": "NOT READY — 1 blocker",
+  "blockers": 1,
+  "counts": { "blocker": 1, "high": 1, "medium": 2, "low": 3 },
+  "excluded_known_accepted": [
+    "dev HTTP cookies (cookie_secure is dev-aware)",
+    "CSRF-over-HTTP weakness in dev",
+    "email delivery unwired (dev invitation tokens returned in response)",
+    "13 deferred spec 1.4 items (batch/serial tracking, custom roles, barcode workflows, reservations, returns, billing, integrations, multi-currency, in-transit transfers, per-tenant DBs, email infra, platform-admin tenant data access, accounting-grade COGS)",
+    "B008 lint ignore, Python 3.15 deferred annotations"
+  ],
+  "findings": [
+    {
+      "id": "BLK-1",
+      "severity": "BLOCKER",
+      "title": "Duplicate variant_id lines in a receive/fulfill payload silently corrupt order bookkeeping and bypass the over-receipt/over-ship business rule",
+      "files": [
+        "backend/src/inventory_os/modules/purchasing/service.py:385-399 (over-receipt check), 409-427 (receipt items + movement specs), 431-440 (item update loop)",
+        "backend/src/inventory_os/modules/sales/service.py:371-385 (over-ship check), 395-413 (fulfillment items + movement specs), 420-428 (item update loop)",
+        "backend/src/inventory_os/modules/purchasing/schemas.py:103-105 (ReceiveCreateRequest — no duplicate-variant validation)",
+        "backend/src/inventory_os/modules/sales/schemas.py:103-105 (FulfillCreateRequest — no duplicate-variant validation)"
+      ],
+      "excerpt": "purchasing/service.py:431-433\n    for i, line in enumerate(payload.lines):\n        item = by_variant[str(line.variant_id)]\n        new_received = item.received_quantity + line.quantity",
+      "why": "by_variant maps variant -> item row loaded once under FOR UPDATE. With two payload lines for the same variant (e.g. quantity 6 each against ordered 10, received 0): (1) the per-line over-receipt check passes for both (6 <= 10 each) although the requested total 12 > 10 — an explicit business-rule bypass; (2) goods_receipt_items rows are inserted for both lines (total 12) and stock.mutate(specs) sums the deltas (stock +12); (3) but the update loop computes new_received from the SAME stale in-memory item.received_quantity for each duplicate line, so the second UPDATE overwrites the first: purchase_order_items.received_quantity ends at 6, not 12. Final state: stock ledger says +12, receipt items say 12, order bookkeeping says 6 — permanent silent divergence between inventory levels and order outstanding (order shows 4 outstanding while 12 were received; status stuck at partially_received). Symmetric bug in sales fulfill_order (fulfilled_quantity overwritten, stock decremented by the full sum, over-ship check bypassed). Both schemas accept the payload (only min/max length + positivity validated), while create_purchase_order / create_sales_order already reject duplicate variant lines with 422 (seen_variants check at purchasing/service.py:144-152 and sales/service.py:144-152). No test covers duplicate lines in receive/fulfill (test_purchasing.py / test_sales.py only test duplicates on create).",
+      "fix": "In receive_goods and fulfill_order, reject payloads whose lines contain a duplicate variant_id with a 422 ValidationError, mirroring the create-order check (seen_variants set at purchasing/service.py:144-152 / sales/service.py:144-152). Alternative: aggregate quantities per variant before the over-check and mutation. Add regression tests for duplicate lines on POST /purchase-orders/{id}/receive and POST /sales-orders/{id}/fulfill."
+    },
+    {
+      "id": "HIGH-1",
+      "severity": "HIGH",
+      "title": "Rate limits keyed on request.client.host become global aggregates behind any reverse proxy (self-DoS)",
+      "files": [
+        "backend/src/inventory_os/modules/auth/router.py (register: 20/hour keyed on client IP; login: 10/min keyed ip+email)"
+      ],
+      "excerpt": "key = request.client.host  (register/login limiter keys)",
+      "why": "In the standard production topology (nginx / ALB / k8s ingress in front of the app), request.client.host is the proxy IP, so ALL users share one key. The register limit of 20/hour becomes a 20/hour GLOBAL cap on new signups — the service effectively refuses onboarding once 20 people register in an hour. Login (ip+email) degrades similarly for shared-NAT users. Single-process direct exposure works fine, which is why tests pass.",
+      "fix": "Run uvicorn/gunicorn with --proxy-headers and a restrictive --forwarded-allow-ips (trusted proxy only) so request.client reflects the real client from X-Forwarded-For, or add an explicit trusted-proxy middleware that resolves the client IP from X-Forwarded-For only when the immediate peer is a configured trusted proxy. Document the deployment requirement."
+    },
+    {
+      "id": "MED-1",
+      "severity": "MEDIUM",
+      "title": "No generic Exception handler — unhandled errors bypass the error envelope and X-Request-Id correlation",
+      "files": [
+        "backend/src/inventory_os/core/errors.py (register_error_handlers registers handlers only for ApiError and RequestValidationError)"
+      ],
+      "excerpt": "register_error_handlers registers: ApiError, RequestValidationError — no Exception catch-all",
+      "why": "Any unexpected exception produces Starlette's default 500 ('Internal Server Error' plain text), which (a) breaks the documented error-envelope contract for API clients, (b) omits X-Request-Id so the client cannot correlate the failure with server logs (ServerErrorMiddleware re-raises outside the RequestId middleware's response path). The traceback is logged by uvicorn only.",
+      "fix": "Add an @app.exception_handler(Exception) that logs the full traceback via the app logger (with request id) and returns the standard error envelope (500, generic message 'internal server error', request id echoed) without leaking internals."
+    },
+    {
+      "id": "MED-2",
+      "severity": "MEDIUM",
+      "title": "Settings.max_body_bytes is declared but never enforced — JSON endpoints have no request body size limit",
+      "files": [
+        "backend/src/inventory_os/config.py:48 (max_body_bytes: int = 2 * 1024 * 1024 — the only reference in the codebase)",
+        "backend/src/inventory_os/main.py (registers only CORS, RequestIdMiddleware, DBCommitMiddleware — no body-size middleware)"
+      ],
+      "excerpt": "config.py:48\n    max_body_bytes: int = 2 * 1024 * 1024",
+      "why": "The setting creates false confidence: it is dead config. Request bodies to JSON endpoints are unbounded at the transport layer (line lists are capped at 100 entries and string fields have max_length, but a single huge string/JSON blob is still fully parsed into memory — a cheap memory/CPU exhaustion vector and an accidental DoS risk). The imports module has its own 5MB file cap; JSON APIs have nothing equivalent.",
+      "fix": "Enforce it: add a middleware that rejects requests with Content-Length > max_body_bytes (and optionally streams/truncation-detects chunked bodies) with 413 before the route runs. Alternatively remove the setting if limiting is delegated to the ingress."
+    },
+    {
+      "id": "LOW-1",
+      "severity": "LOW",
+      "title": "Naive datetime filter params not normalized to UTC (inconsistent with analytics)",
+      "files": [
+        "backend/src/inventory_os/modules/inventory/service.py (list_movements from/to params)",
+        "backend/src/inventory_os/modules/organizations/service.py (list_audit_logs from/to params)"
+      ],
+      "excerpt": "analytics/service.py normalizes via _as_utc; inventory/organizations pass naive datetimes straight into the SQL comparison",
+      "why": "A client sending naive local-time datetimes gets filtering off by its UTC offset. Analytics already solves this with _as_utc; the other two endpoints silently behave differently.",
+      "fix": "Apply the same _as_utc normalization (assume UTC for naive values, or reject naive values with 422) in both list endpoints."
+    },
+    {
+      "id": "LOW-2",
+      "severity": "LOW",
+      "title": "In-process fixed-window rate limiter does not scale across workers/replicas",
+      "files": [
+        "backend/src/inventory_os/core/rate_limit.py"
+      ],
+      "excerpt": "in-memory fixed-window counters keyed per process",
+      "why": "Running N uvicorn workers or K replicas multiplies every effective limit (login 10/min becomes 10*N/min per IP+email). Security control silently weakens as the deployment scales out.",
+      "fix": "Document the single-process assumption, or back the limiter with a shared store (Redis) when scaling horizontally. Combine with HIGH-1's proxy-IP fix."
+    },
+    {
+      "id": "LOW-3",
+      "severity": "LOW",
+      "title": "Auth and organizations request models are plain BaseModel — unknown fields silently ignored (inconsistent with StrictModel convention)",
+      "files": [
+        "backend/src/inventory_os/modules/auth/schemas.py (RegisterRequest, LoginRequest)",
+        "backend/src/inventory_os/modules/organizations/schemas.py (CreateOrganizationRequest, UpdateOrganizationRequest, etc.)"
+      ],
+      "excerpt": "class CreateOrganizationRequest(BaseModel):  # vs StrictModel(extra=\"forbid\") used in catalog/imports/purchasing/sales/inventory",
+      "why": "No mass-assignment risk exists (these models carry no sensitive fields and unknown fields are dropped, not stored), but client typos (e.g. 'curreny') are silently ignored instead of 422, unlike the rest of the API surface.",
+      "fix": "Migrate these request models to the shared StrictModel(extra=\"forbid\") convention for API-wide consistency."
+    }
+  ],
+  "verified_sound": [
+    "RLS on all 33 tenant tables: ENABLE + FORCE ROW LEVEL SECURITY, USING + WITH CHECK fail-closed policies; current_tenant()/current_app_user() are STABLE and NULL when unset; audit_logs and stock_movements append-only (UPDATE/DELETE revoked from inventoryos_app)",
+    "SECURITY DEFINER functions pin search_path = public, pg_temp and re-check authorization internally",
+    "Tenant context via set_config(..., true) is transaction-local — pooled connections cannot leak tenant context; get_tenant_context verifies active membership + org status first",
+    "Defense in depth: every id-taking query also filters organization_id = :oid explicitly — no IDOR paths found across all 88 routes; permission wiring verified on every router",
+    "Commit-barrier middleware (core/db_commit.py) intact and sound: commits via run_in_threadpool before http.response.start when status < 400; error paths roll back in get_db_session teardown guarded by session.in_transaction(); middleware ordering (CORS -> RequestId -> DBCommit) correct; the auth race fix is preserved",
+    "SQL injection: all text() queries use bound parameters; f-string interpolation limited to code-controlled field lists/ORDER BY/LIMIT and constant table names; LIKE search escapes \\, %, _ with ESCAPE '\\'",
+    "Auth: Argon2id password hashing; JWT HS256 with sub/type/exp/iat/jti; secret >= 32 bytes enforced; refresh-token family rotation with replay -> family revocation committed before the 401 raise; CSRF double-submit + Origin allowlist on cookie-authenticated mutations; identical-401 opacity",
+    "Stock primitive: idempotency claim with request-fingerprint replay, savepoints, deadlock retry <= 2, deterministic (variant, warehouse) FOR UPDATE locking, non-negative validation before writes, Decimal-only money/quantities (NUMERIC(18,4)/(18,6), DecimalString rejects floats)",
+    "Migrations 0001-0007: all reversible, no destructive operations, consistent RLS pattern including composite (organization_id, id) FKs that structurally prevent cross-tenant references",
+    "Imports module: extension/size (5MB chunked)/magic/UTF-8-sig/header gates; per-row SAVEPOINTs; rows re-validated on commit; on failure rolls back, re-establishes tenant context, marks job failed, commits, re-raises",
+    "Organizations module: role escalation prevented (ROLE_PATTERN on UpdateMemberRequest/InvitationCreateRequest; owners cannot demote themselves into lockout); create_organization re-establishes set_user_context after each rollback before retry",
+    "Analytics: CAST(:param AS date) bind workaround, zero-filled generate_series trends, unit-safe aggregation, stock value labeled estimate"
+  ],
+  "recommended_order": [
+    "1. Fix BLK-1 (duplicate-variant lines in receive/fulfill) + regression tests — small change mirroring the existing create-order check",
+    "2. Fix HIGH-1 (proxy-aware client IP) before any load-balanced deployment",
+    "3. Add Exception catch-all handler (MED-1) and enforce or remove max_body_bytes (MED-2)",
+    "4. LOW items as hygiene follow-ups"
+  ]
+}

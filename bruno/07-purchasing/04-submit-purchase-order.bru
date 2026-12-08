@@ -1,0 +1,22 @@
+meta {
+  name: Submit purchase order
+  type: http req
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/purchase-orders/{{poId}}/submit
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

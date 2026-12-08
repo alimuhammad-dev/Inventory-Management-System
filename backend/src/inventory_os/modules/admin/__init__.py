@@ -1,0 +1,1 @@
+"""InventoryOS admin module."""

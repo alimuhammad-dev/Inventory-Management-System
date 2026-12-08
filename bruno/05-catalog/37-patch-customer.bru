@@ -1,0 +1,29 @@
+meta {
+  name: Patch customer
+  type: http req
+  seq: 37
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/customers/{{customerId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Customer Ltd"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

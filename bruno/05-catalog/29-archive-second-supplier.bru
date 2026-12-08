@@ -1,0 +1,22 @@
+meta {
+  name: Archive second supplier
+  type: http req
+  seq: 29
+}
+
+post {
+  url: {{baseUrl}}/api/v1/suppliers/{{supplier2Id}}/archive
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

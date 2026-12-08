@@ -1,0 +1,36 @@
+meta {
+  name: Create unit
+  type: http req
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/units
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "code": "pcs",
+    "name": "Pieces",
+    "precision": 0
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("unitId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

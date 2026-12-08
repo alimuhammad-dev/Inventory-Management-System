@@ -1,0 +1,28 @@
+meta {
+  name: Login owner again (fresh cookies)
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/login
+  body: json
+}
+
+body:json {
+  {
+    "email": "{{ownerEmail}}",
+    "password": "{{ownerPassword}}"
+  }
+}
+
+script:post-response {
+  const raw = res.headers["set-cookie"] ?? res.headers["Set-Cookie"] ?? "";
+  const sc = Array.isArray(raw) ? raw.join("; ") : String(raw);
+  const m = sc.match(/csrf_token=([^;]+)/);
+  if (m) { bru.setVar("csrfToken", m[1]); }
+}
+
+assert {
+  res.status: eq 200
+}

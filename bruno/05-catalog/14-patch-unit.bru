@@ -1,0 +1,29 @@
+meta {
+  name: Patch unit
+  type: http req
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/units/{{unitId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Piece"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

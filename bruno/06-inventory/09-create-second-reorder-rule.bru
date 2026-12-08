@@ -1,0 +1,37 @@
+meta {
+  name: Create second reorder rule
+  type: http req
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/reorder-rules
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "variant_id": "{{variantId}}",
+    "warehouse_id": "{{wh2Id}}",
+    "threshold": 5,
+    "reorder_quantity": 10
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("rule2Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

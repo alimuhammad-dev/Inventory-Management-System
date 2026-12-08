@@ -1,0 +1,29 @@
+meta {
+  name: Change role back to viewer
+  type: http req
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}/members/{{viewerUserId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "role": "viewer"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

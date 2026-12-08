@@ -1,0 +1,37 @@
+meta {
+  name: 409 idempotency key conflict
+  type: http req
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/inventory/adjustments
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: {{adjustmentKey}}
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "reason": "conflicting replay",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "warehouse_id": "{{wh1Id}}",
+        "quantity": 50
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 409
+}

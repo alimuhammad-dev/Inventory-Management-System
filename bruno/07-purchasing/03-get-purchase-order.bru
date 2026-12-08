@@ -1,0 +1,22 @@
+meta {
+  name: Get purchase order
+  type: http req
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/purchase-orders/{{poId}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

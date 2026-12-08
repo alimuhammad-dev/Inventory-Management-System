@@ -1,0 +1,50 @@
+meta {
+  name: Create second product
+  type: http req
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/v1/products
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "category_id": "{{categoryId}}",
+    "name": "Bruno Gadget",
+    "attributes": {
+      "brand": "BrunoWorks"
+    },
+    "variants": [
+      {
+        "sku": "{{sku2}}",
+        "unit_id": "{{unitId}}",
+        "cost_price": "2.00",
+        "sale_price": "3.00"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("sku2", "BRUNO2-" + Date.now());
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("product2Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

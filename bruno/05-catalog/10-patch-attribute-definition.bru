@@ -1,0 +1,29 @@
+meta {
+  name: Patch attribute definition
+  type: http req
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/attribute-definitions/{{attributeColorId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "label": "Shade"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

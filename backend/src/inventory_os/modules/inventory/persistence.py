@@ -1,0 +1,1 @@
+"""inventory module persistence layer."""

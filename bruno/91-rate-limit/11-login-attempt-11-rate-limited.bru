@@ -1,0 +1,21 @@
+meta {
+  name: Login attempt 11 (rate limited)
+  type: http req
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/login
+  body: json
+}
+
+body:json {
+  {
+    "email": "{{rlEmail}}",
+    "password": "WrongPassword123"
+  }
+}
+
+assert {
+  res.status: eq 429
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Get sales order
+  type: http req
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/sales-orders/{{soId}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

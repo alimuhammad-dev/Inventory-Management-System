@@ -1,0 +1,25 @@
+meta {
+  name: Accept invitation
+  type: http req
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/invitations/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{viewerToken}}
+}
+
+body:json {
+  {
+    "token": "{{invitationToken}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}

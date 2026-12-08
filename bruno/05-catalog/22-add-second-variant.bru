@@ -1,0 +1,44 @@
+meta {
+  name: Add second variant
+  type: http req
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/api/v1/products/{{productId}}/variants
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "sku": "{{sku3}}",
+    "unit_id": "{{unitId}}",
+    "cost_price": "1.20",
+    "sale_price": "2.80",
+    "option_values": {
+      "size": "M"
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("sku3", "BRUNO3-" + Date.now());
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("variant2Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

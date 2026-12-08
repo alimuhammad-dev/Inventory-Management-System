@@ -1,0 +1,40 @@
+meta {
+  name: Receive purchase order goods
+  type: http req
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/purchase-orders/{{poId}}/receive
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: {{receiveKey}}
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "warehouse_id": "{{wh1Id}}",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "quantity": 4
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("receiveKey", "bruno-rc-" + Date.now());
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,13 @@
+meta {
+  name: 401 without token
+  type: http req
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products
+}
+
+assert {
+  res.status: eq 401
+}

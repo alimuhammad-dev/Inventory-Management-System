@@ -1,0 +1,22 @@
+meta {
+  name: Dashboard summary
+  type: http req
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/dashboard/summary
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Category tree
+  type: http req
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/categories/tree
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("tree contains the root category", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  expect(JSON.stringify(b)).to.include("Bruno Root");
+  });
+}

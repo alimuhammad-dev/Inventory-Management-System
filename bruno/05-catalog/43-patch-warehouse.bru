@@ -1,0 +1,29 @@
+meta {
+  name: Patch warehouse
+  type: http req
+  seq: 43
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/warehouses/{{wh1Id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "address": "2 Bruno Street"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

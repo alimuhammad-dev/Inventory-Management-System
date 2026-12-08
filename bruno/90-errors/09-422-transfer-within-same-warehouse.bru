@@ -1,0 +1,41 @@
+meta {
+  name: 422 transfer within same warehouse
+  type: http req
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/inventory/transfers
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: {{badTransferKey}}
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "source_warehouse_id": "{{wh1Id}}",
+    "destination_warehouse_id": "{{wh1Id}}",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("badTransferKey", "bruno-bad-" + Date.now());
+}
+
+assert {
+  res.status: eq 422
+}

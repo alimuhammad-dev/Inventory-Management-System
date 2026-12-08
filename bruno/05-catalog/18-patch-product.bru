@@ -1,0 +1,29 @@
+meta {
+  name: Patch product
+  type: http req
+  seq: 18
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/products/{{productId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "description": "Updated by Bruno"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

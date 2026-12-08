@@ -1,0 +1,40 @@
+meta {
+  name: Fulfill sales order
+  type: http req
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/sales-orders/{{soId}}/fulfill
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: {{fulfillKey}}
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "warehouse_id": "{{wh1Id}}",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "quantity": 2
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("fulfillKey", "bruno-fl-" + Date.now());
+}
+
+assert {
+  res.status: eq 201
+}

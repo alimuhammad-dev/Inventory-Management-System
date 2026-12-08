@@ -1,0 +1,30 @@
+meta {
+  name: List variants
+  type: http req
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products/{{productId}}/variants
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("product has one variant", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.length).to.equal(1);
+  });
+}

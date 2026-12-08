@@ -1,0 +1,29 @@
+meta {
+  name: Patch child category
+  type: http req
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/categories/{{childCategoryId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Child Renamed"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,39 @@
+meta {
+  name: Preview product import CSV
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/imports/products/preview
+  body: multipartForm
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:multipart-form {
+  file: @file(./fixtures/import.csv)
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("importJobId", body.job_id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("the single CSV row is valid", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  expect(b.counts.valid).to.equal(1);
+  });
+}

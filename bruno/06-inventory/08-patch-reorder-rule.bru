@@ -1,0 +1,29 @@
+meta {
+  name: Patch reorder rule
+  type: http req
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/reorder-rules/{{rule1Id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "reorder_quantity": 30
+  }
+}
+
+assert {
+  res.status: eq 200
+}

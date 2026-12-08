@@ -1,0 +1,22 @@
+meta {
+  name: Delete second reorder rule
+  type: http req
+  seq: 10
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/reorder-rules/{{rule2Id}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

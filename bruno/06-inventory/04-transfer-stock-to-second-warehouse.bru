@@ -1,0 +1,41 @@
+meta {
+  name: Transfer stock to second warehouse
+  type: http req
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/inventory/transfers
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: {{transferKey}}
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "source_warehouse_id": "{{wh1Id}}",
+    "destination_warehouse_id": "{{wh2Id}}",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "quantity": 10
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("transferKey", "bruno-tr-" + Date.now());
+}
+
+assert {
+  res.status: eq 201
+}

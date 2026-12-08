@@ -1,0 +1,30 @@
+meta {
+  name: List purchase orders
+  type: http req
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/purchase-orders?status=draft&supplierId={{supplierId}}&limit=10
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("list contains the created purchase order", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.some((p) => p.id === bru.getVar("poId"))).to.equal(true);
+  });
+}

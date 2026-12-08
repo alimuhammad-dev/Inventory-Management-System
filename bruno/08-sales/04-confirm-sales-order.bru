@@ -1,0 +1,22 @@
+meta {
+  name: Confirm sales order
+  type: http req
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/sales-orders/{{soId}}/confirm
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

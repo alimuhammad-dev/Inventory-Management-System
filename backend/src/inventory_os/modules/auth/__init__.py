@@ -1,0 +1,1 @@
+"""InventoryOS auth module."""

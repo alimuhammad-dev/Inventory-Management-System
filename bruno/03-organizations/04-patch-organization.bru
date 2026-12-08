@@ -1,0 +1,29 @@
+meta {
+  name: Patch organization
+  type: http req
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "industry": "Wholesale"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

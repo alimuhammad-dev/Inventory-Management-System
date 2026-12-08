@@ -1,0 +1,22 @@
+meta {
+  name: Admin reactivate (tenant token forbidden)
+  type: http req
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/organizations/{{orgId}}/reactivate
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 403
+}

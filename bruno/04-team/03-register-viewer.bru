@@ -1,0 +1,27 @@
+meta {
+  name: Register viewer
+  type: http req
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+}
+
+body:json {
+  {
+    "email": "{{viewerEmail}}",
+    "password": "{{viewerPassword}}"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("viewerToken", body.access_token);
+  bru.setVar("viewerUserId", body.user.id);
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Patch variant
+  type: http req
+  seq: 23
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/variants/{{variantId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "barcode": "4006381333931"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

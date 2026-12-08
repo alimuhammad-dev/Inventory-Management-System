@@ -1,0 +1,31 @@
+meta {
+  name: List variant suppliers
+  type: http req
+  seq: 31
+}
+
+get {
+  url: {{baseUrl}}/api/v1/variants/{{variantId}}/suppliers
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("variant is linked to the supplier", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.length).to.equal(1);
+  expect(items[0].supplier_id).to.equal(bru.getVar("supplierId"));
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: List members
+  type: http req
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}/members
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("organization has two members", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.length).to.equal(2);
+  });
+}

@@ -1,0 +1,52 @@
+meta {
+  name: Create product with variant
+  type: http req
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/v1/products
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "category_id": "{{categoryId}}",
+    "name": "Bruno Widget",
+    "description": "Widget made by Bruno",
+    "attributes": {
+      "brand": "BrunoWorks"
+    },
+    "variants": [
+      {
+        "sku": "{{sku}}",
+        "unit_id": "{{unitId}}",
+        "cost_price": "1.00",
+        "sale_price": "2.50"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("sku", "BRUNO-" + Date.now());
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("productId", body.id);
+  bru.setVar("variantId", body.variants[0].id);
+}
+
+assert {
+  res.status: eq 201
+}

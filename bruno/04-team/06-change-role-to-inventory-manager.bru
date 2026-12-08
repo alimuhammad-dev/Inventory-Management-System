@@ -1,0 +1,29 @@
+meta {
+  name: Change role to inventory_manager
+  type: http req
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}/members/{{viewerUserId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "role": "inventory_manager"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 409 duplicate registration
+  type: http req
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+}
+
+body:json {
+  {
+    "email": "{{ownerEmail}}",
+    "password": "{{ownerPassword}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+}

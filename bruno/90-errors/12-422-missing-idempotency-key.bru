@@ -1,0 +1,36 @@
+meta {
+  name: 422 missing idempotency key
+  type: http req
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/inventory/adjustments
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "reason": "no key",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "warehouse_id": "{{wh1Id}}",
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 422
+}

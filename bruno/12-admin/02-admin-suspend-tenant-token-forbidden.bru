@@ -1,0 +1,22 @@
+meta {
+  name: Admin suspend (tenant token forbidden)
+  type: http req
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/organizations/{{orgId}}/suspend
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 403
+}

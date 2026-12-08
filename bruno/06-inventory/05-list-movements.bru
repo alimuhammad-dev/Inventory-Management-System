@@ -1,0 +1,30 @@
+meta {
+  name: List movements
+  type: http req
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/inventory/movements?variantId={{variantId}}&limit=20
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("adjustment and transfer movements are recorded", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.length).to.be.at.least(2);
+  });
+}

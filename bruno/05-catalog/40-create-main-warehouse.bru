@@ -1,0 +1,36 @@
+meta {
+  name: Create main warehouse
+  type: http req
+  seq: 40
+}
+
+post {
+  url: {{baseUrl}}/api/v1/warehouses
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "code": "WH1",
+    "name": "Main Warehouse",
+    "address": "1 Bruno Street"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("wh1Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

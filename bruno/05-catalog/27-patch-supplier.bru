@@ -1,0 +1,29 @@
+meta {
+  name: Patch supplier
+  type: http req
+  seq: 27
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/suppliers/{{supplierId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Supplier GmbH"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

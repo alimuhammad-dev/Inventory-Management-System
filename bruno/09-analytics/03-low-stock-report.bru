@@ -1,0 +1,30 @@
+meta {
+  name: Low stock report
+  type: http req
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/low-stock?warehouseId={{wh1Id}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("variant is below its reorder threshold", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.some((i) => i.variant_id === bru.getVar("variantId"))).to.equal(true);
+  });
+}

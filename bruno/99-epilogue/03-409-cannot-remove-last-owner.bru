@@ -1,0 +1,22 @@
+meta {
+  name: 409 cannot remove last owner
+  type: http req
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}/members/{{ownerUserId}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 409
+}

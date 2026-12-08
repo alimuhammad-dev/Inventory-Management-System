@@ -1,0 +1,35 @@
+meta {
+  name: Create supplier
+  type: http req
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/api/v1/suppliers
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Supplier",
+    "email": "supplier@bruno.example"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("supplierId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

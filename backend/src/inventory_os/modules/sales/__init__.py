@@ -1,0 +1,1 @@
+"""InventoryOS sales module."""

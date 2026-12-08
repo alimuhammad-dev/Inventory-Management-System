@@ -1,0 +1,35 @@
+meta {
+  name: Create child category
+  type: http req
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/categories
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Child",
+    "parent_id": "{{categoryId}}"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("childCategoryId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

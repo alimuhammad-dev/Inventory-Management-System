@@ -1,0 +1,22 @@
+meta {
+  name: Cancel draft sales order
+  type: http req
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/sales-orders/{{so2Id}}/cancel
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

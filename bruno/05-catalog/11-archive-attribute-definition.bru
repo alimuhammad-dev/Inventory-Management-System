@@ -1,0 +1,22 @@
+meta {
+  name: Archive attribute definition
+  type: http req
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/attribute-definitions/{{attributeColorId}}/archive
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

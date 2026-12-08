@@ -1,0 +1,29 @@
+meta {
+  name: Auth me
+  type: http req
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/auth/me
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("me returns the registered user", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  expect(b.user.email).to.equal(bru.getVar("ownerEmail"));
+  });
+}

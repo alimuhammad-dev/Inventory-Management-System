@@ -1,0 +1,18 @@
+meta {
+  name: 400 missing organization context
+  type: http req
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 400
+}

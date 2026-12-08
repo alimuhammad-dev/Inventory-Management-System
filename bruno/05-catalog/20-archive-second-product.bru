@@ -1,0 +1,22 @@
+meta {
+  name: Archive second product
+  type: http req
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/v1/products/{{product2Id}}/archive
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

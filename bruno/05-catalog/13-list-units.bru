@@ -1,0 +1,22 @@
+meta {
+  name: List units
+  type: http req
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/units
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

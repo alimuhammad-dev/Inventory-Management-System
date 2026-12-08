@@ -1,0 +1,31 @@
+meta {
+  name: Levels after replay
+  type: http req
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/inventory/levels?variantId={{variantId}}&warehouseId={{wh1Id}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("replay did not double-apply stock", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.length).to.equal(1);
+  expect(Number(items[0].on_hand)).to.equal(100);
+  });
+}

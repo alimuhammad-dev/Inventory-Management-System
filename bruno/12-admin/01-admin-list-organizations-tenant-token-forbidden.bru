@@ -1,0 +1,22 @@
+meta {
+  name: Admin list organizations (tenant token forbidden)
+  type: http req
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/admin/organizations
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 403
+}

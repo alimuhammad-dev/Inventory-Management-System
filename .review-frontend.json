@@ -1,0 +1,256 @@
+{
+  "review": "InventoryOS frontend pre-production review",
+  "scope": "frontend/src (React 19 + TypeScript 5.9 + Vite + TanStack Query v9 + hand-rolled shadcn-style components)",
+  "date": "2026-12-08",
+  "verdict": "PRODUCTION READY",
+  "blocker_count": 0,
+  "finding_counts": { "BLOCKER": 0, "HIGH": 0, "MEDIUM": 1, "LOW": 4 },
+  "coverage": "100% of frontend/src read in full (39 pages, 9 UI primitives, 7 shared components, 14 lib modules, layouts, hooks, types, index.css, index.html, vite.config.ts)",
+
+  "verified_claims": [
+    {
+      "claim": "No XSS sinks",
+      "result": "CONFIRMED",
+      "evidence": "Zero dangerouslySetInnerHTML / innerHTML / document.write in frontend/src. All API data rendered as JSX text nodes."
+    },
+    {
+      "claim": "Zero TypeScript any",
+      "result": "CONFIRMED",
+      "evidence": "Grep matches for 'any' are prose in comments (api-client.ts:13, inventory-transfer.tsx:263) and z.ZodTypeAny in product-form.tsx (legitimate Zod exported type)."
+    },
+    {
+      "claim": "No mock/placeholder data",
+      "result": "CONFIRMED",
+      "evidence": "No mock/fixture/dummy/TODO/FIXME data anywhere in frontend/src."
+    },
+    {
+      "claim": "39 toast.success calls, all post-success",
+      "result": "CONFIRMED",
+      "evidence": "Exactly 39 call sites, every one firing after an awaited successful mutation (settings 1, admin 2, team 4, imports 1, parties 3, sales-order-detail 3, sales-order-form 1, purchase-order-detail 3, purchase-order-form 1, product-detail 4, inventory-transfer 1, inventory-adjust 1, warehouses 3, categories 9, product-form 2)."
+    },
+    {
+      "claim": "Tenant-switch race fixed",
+      "result": "CONFIRMED",
+      "evidence": "app-shell.tsx:178-186 selectOrganization persists X-Organization-Id to localStorage synchronously before setOrganizationIdState, in both desktop and mobile switchers; membership-fallback effect (168-176) persists before state update too. api-client.ts:165 reads the org header per request from localStorage. use-auth ensureActiveOrganization only seeds when empty, never overrides. All query keys are org-scoped ['org', organizationId, ...] so stale cache entries are never served cross-tenant."
+    },
+    {
+      "claim": "Auth token handling",
+      "result": "CONFIRMED",
+      "evidence": "Access token kept in module-scope memory only (never localStorage); refresh via HttpOnly cookie + CSRF double-submit; single-flight 401 retry; session-end listeners clean up."
+    },
+    {
+      "claim": "localStorage hygiene",
+      "result": "CONFIRMED",
+      "evidence": "Only inventoryos.organization_id, inventoryos.theme, inventoryos.sidebar_collapsed are stored - no tokens or PII."
+    },
+    {
+      "claim": "No open redirects",
+      "result": "CONFIRMED",
+      "evidence": "Navigation uses react-router navigate() with internal paths only; no window.location / document.location anywhere."
+    },
+    {
+      "claim": "Theme color-scheme handling",
+      "result": "CONFIRMED",
+      "evidence": "index.css: :root { color-scheme: light } and .dark { color-scheme: dark }, plus hard fallback 'select option, select optgroup { background-color: var(--popover); color: var(--popover-foreground) }'; @custom-variant dark (&:is(.dark *)) is the canonical Tailwind v4 pattern; pre-paint theme script inlined in index.html inside try/catch."
+    },
+    {
+      "claim": "Focus management",
+      "result": "CONFIRMED",
+      "evidence": "dialog.tsx useModalFocus: focus moves into dialog on open, Tab trapped, Escape closes, focus restored to previously active element. app-shell mobile drawer does the same and restores focus to the hamburger button. Skip-to-content link present."
+    },
+    {
+      "claim": "Decimal discipline (D8)",
+      "result": "CONFIRMED",
+      "evidence": "DecimalString never coerced via Number() in display paths; formatQuantity/compareQuantities use fixed-scale string arithmetic. Number() appears only for chart geometry (documented) and for local form-input validation where a regex already guards format (harmless)."
+    },
+    {
+      "claim": "Error/loading coverage",
+      "result": "CONFIRMED",
+      "evidence": "Every data surface renders Skeletons while isPending and an explicit error branch when isError; mutations surface failures via inline FormError or toast.error(describeApiError(...)); describeApiError handles 401 generic, 403, 429, 422 field details, insufficient_stock (available/requested), over_receipt/over_ship (outstanding)."
+    },
+    {
+      "claim": "Stale-tab import handling",
+      "result": "CONFIRMED",
+      "evidence": "?job= is URL-carried; commit errors invalidate queries to converge on server truth (imports.tsx:189-194)."
+    }
+  ],
+
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "MEDIUM",
+      "title": "Picker queries hard-cap at limit:100 with no search or truncation indicator",
+      "files": [
+        "frontend/src/pages/sales-order-form.tsx:192-199",
+        "frontend/src/pages/purchase-order-form.tsx:192-199",
+        "frontend/src/pages/inventory-adjust.tsx:212-216",
+        "frontend/src/pages/inventory-transfer.tsx:181-185",
+        "frontend/src/pages/product-form.tsx:173,208",
+        "frontend/src/pages/product-detail.tsx:294-299",
+        "frontend/src/pages/categories.tsx:697-701",
+        "frontend/src/pages/inventory.tsx:49-53"
+      ],
+      "excerpt": "const productsQuery = useQuery({ queryKey: [...], queryFn: () => listProducts({ limit: 100 }) })",
+      "why": "The order/adjust/transfer forms' product, party, warehouse, unit and attribute-definition pickers fetch only the first 100 records with no server-side search input and no UI indication that the list is truncated. For an inventory product, 100+ SKUs or 100+ customers is entirely realistic; beyond that, product #101 silently cannot be added to a sales order, purchase order, adjustment or transfer. This is functional degradation for mid-size tenants, not a crash - hence MEDIUM, not HIGH. The list endpoints already support q=/search parameters and return total, so the data needed to fix this exists.",
+      "fix": "Short term (cheap): when picker data.total > items.length, render a hint ('Showing first 100 - refine via search') or disable the select with an explanatory message. Long term: replace the native Select pickers with a debounce-searched combobox (server-side q=) for products and parties, the two unbounded collections."
+    },
+    {
+      "id": "F2",
+      "severity": "LOW",
+      "title": "apiUpload lacks the noRetryOn401 option that apiFetch exposes",
+      "file": "frontend/src/lib/api-client.ts:244-282",
+      "excerpt": "export async function apiUpload<T>(path: string, file: File, signal?: AbortSignal): Promise<T> { ... } // no noRetryOn401 parameter",
+      "why": "API-surface asymmetry: apiFetch gates its 401-refresh-retry behind a noRetryOn401 flag (used by auth endpoints to avoid refresh loops); apiUpload always retries after a successful refresh. For the current sole consumer (import preview, a non-mutating parse) retry-after-refresh is safe and correct, so there is no runtime bug today - but a future mutating upload added to apiUpload would silently inherit unconditional retry semantics.",
+      "fix": "Add the same options parameter to apiUpload for symmetry, or add a comment documenting why the retry is unconditionally safe for multipart previews."
+    },
+    {
+      "id": "F3",
+      "severity": "LOW",
+      "title": "Dialogs can be dismissed via backdrop click or Escape while busy=true",
+      "file": "frontend/src/components/ui/dialog.tsx:80,132 (backdrop onClick), :29-30 (Escape), :97 (only Cancel button is gated)",
+      "excerpt": "<div className=\"fixed inset-0 ...\" onClick={() => onOpenChange(false)}> // not gated by busy\n... { if (event.key === 'Escape') changeRef.current(false) } // not gated by busy",
+      "why": "ConfirmDialog correctly disables its Cancel and Confirm buttons while busy (e.g. archive mutation in flight), but clicking the backdrop or pressing Escape still closes the dialog mid-mutation. The mutation completes and query invalidation converges state, so this is UX polish, not data corruption - the user merely loses the busy/error feedback surface.",
+      "fix": "Thread a busyRef (or gate inside useModalFocus via a third parameter) so Escape and backdrop clicks are ignored while busy; consumers already pass busy to ConfirmDialog."
+    },
+    {
+      "id": "F4",
+      "severity": "LOW",
+      "title": "Stacked window-level Escape handlers can close multiple overlays at once",
+      "files": [
+        "frontend/src/components/ui/dialog.tsx:35",
+        "frontend/src/layouts/app-shell.tsx:198-205"
+      ],
+      "excerpt": "window.addEventListener('keydown', onKeyDown) // both dialog and mobile drawer listen on window",
+      "why": "If a dialog opens while the mobile nav drawer is open (or if two dialogs ever stack), a single Escape press fires every window-level handler and closes all overlays simultaneously instead of just the topmost. Edge case: dialogs open from table action buttons, the drawer from the hamburger - overlap is unlikely but possible on mobile.",
+      "fix": "Use a document-level 'topmost overlay' registry (a module-scoped stack of open overlays; only the top entry handles Escape), or stopImmediatePropagation-style coordination. Not worth blocking release."
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "One blank frame when the persisted organization id no longer matches memberships",
+      "file": "frontend/src/layouts/app-shell.tsx:228-231",
+      "excerpt": "const membership = memberships.find((m) => m.organization_id === organizationId)\nif (!membership) {\n  return null\n}",
+      "why": "If localStorage holds an org id whose membership was revoked (or a fresh memberships payload lands that excludes it), the shell renders null for one frame before the corrective effect (lines 168-176) reselects a valid organization. Self-correcting and rare; visually a blank flash rather than an error.",
+      "fix": "Return the loading skeleton (or a centered spinner) instead of null while organizationId is set but not found in memberships, reserving null only for the genuinely-unresolvable case."
+    }
+  ],
+
+  "dismissed_candidates": [
+    {
+      "candidate": "product-form.tsx:180-189 double cast 'as unknown as Resolver<ProductFormValues>'",
+      "reason": "Deliberate type erasure to keep a stable resolver reference over a dynamic schema (definitionsRef); runtime-safe. Excluded per review scope (style-only type nits skipped)."
+    },
+    {
+      "candidate": "inventory.tsx / inventory-movements.tsx use useState for filters instead of URL search params",
+      "reason": "Spec §5.10.1(5) mandates URL-carried filters only for products and dashboard, both of which comply. Consistency nicety, not a defect."
+    },
+    {
+      "candidate": "dashboard.tsx uses Number() on DecimalString values",
+      "reason": "Chart geometry only, documented in-file; display formatting still goes through string-safe helpers."
+    }
+  ],
+
+  "known_accepted_not_reported": [
+    "Dev-profile HTTP (non-TLS) cookies/CSRF and plain-HTTP origins - documented local security exceptions in README",
+    "Deferred §1.4 features (offline/PWA, etc.)",
+    "Vite chunk-size build warning",
+    "Email delivery not wired",
+    "Invitation tokens surfaced in dev builds"
+  ],
+
+  "files_reviewed": {
+    "ground_truth": [
+      "docs/implementation-plan.md",
+      "README.md"
+    ],
+    "config": [
+      "frontend/vite.config.ts",
+      "frontend/index.html"
+    ],
+    "core": [
+      "frontend/src/main.tsx",
+      "frontend/src/App.tsx",
+      "frontend/src/index.css"
+    ],
+    "layouts_and_hooks": [
+      "frontend/src/layouts/app-shell.tsx",
+      "frontend/src/hooks/use-auth.tsx",
+      "frontend/src/hooks/use-theme.ts"
+    ],
+    "lib": [
+      "frontend/src/lib/api-client.ts",
+      "frontend/src/lib/catalog-api.ts",
+      "frontend/src/lib/catalog-utils.ts",
+      "frontend/src/lib/inventory-api.ts",
+      "frontend/src/lib/inventory-utils.ts",
+      "frontend/src/lib/orders-api.ts",
+      "frontend/src/lib/team-api.ts",
+      "frontend/src/lib/imports-api.ts",
+      "frontend/src/lib/analytics-api.ts",
+      "frontend/src/lib/admin-api.ts",
+      "frontend/src/lib/permissions.ts",
+      "frontend/src/lib/error-messages.ts",
+      "frontend/src/lib/focus-trap.ts",
+      "frontend/src/lib/utils.ts"
+    ],
+    "types": [
+      "frontend/src/types/api.ts"
+    ],
+    "components": [
+      "frontend/src/components/data-table.tsx",
+      "frontend/src/components/pagination-footer.tsx",
+      "frontend/src/components/status-badge.tsx",
+      "frontend/src/components/form-error.tsx",
+      "frontend/src/components/no-permission.tsx",
+      "frontend/src/components/empty-state.tsx"
+    ],
+    "ui_primitives": [
+      "frontend/src/components/ui/button.tsx",
+      "frontend/src/components/ui/card.tsx",
+      "frontend/src/components/ui/input.tsx",
+      "frontend/src/components/ui/label.tsx",
+      "frontend/src/components/ui/textarea.tsx",
+      "frontend/src/components/ui/skeleton.tsx",
+      "frontend/src/components/ui/dialog.tsx",
+      "frontend/src/components/ui/toast.tsx",
+      "frontend/src/components/ui/select-native.tsx"
+    ],
+    "pages": [
+      "frontend/src/pages/landing.tsx",
+      "frontend/src/pages/not-found.tsx",
+      "frontend/src/pages/login.tsx",
+      "frontend/src/pages/register.tsx",
+      "frontend/src/pages/onboarding.tsx",
+      "frontend/src/pages/dashboard.tsx",
+      "frontend/src/pages/products.tsx",
+      "frontend/src/pages/product-form.tsx",
+      "frontend/src/pages/product-detail.tsx",
+      "frontend/src/pages/categories.tsx",
+      "frontend/src/pages/imports.tsx",
+      "frontend/src/pages/inventory.tsx",
+      "frontend/src/pages/inventory-movements.tsx",
+      "frontend/src/pages/inventory-adjust.tsx",
+      "frontend/src/pages/inventory-transfer.tsx",
+      "frontend/src/pages/warehouses.tsx",
+      "frontend/src/pages/purchase-orders.tsx",
+      "frontend/src/pages/purchase-order-form.tsx",
+      "frontend/src/pages/purchase-order-detail.tsx",
+      "frontend/src/pages/sales-orders.tsx",
+      "frontend/src/pages/sales-order-form.tsx",
+      "frontend/src/pages/sales-order-detail.tsx",
+      "frontend/src/pages/parties.tsx",
+      "frontend/src/pages/suppliers.tsx",
+      "frontend/src/pages/customers.tsx",
+      "frontend/src/pages/team.tsx",
+      "frontend/src/pages/settings.tsx",
+      "frontend/src/pages/audit.tsx",
+      "frontend/src/pages/admin.tsx"
+    ]
+  },
+
+  "remaining_risks": [
+    "The MEDIUM picker cap (F1) becomes real functional friction for tenants with more than 100 products/parties - plan the combobox fix before onboarding such tenants.",
+    "Hand-rolled modals (not Radix dialog) mean accessibility edge cases beyond focus-trap/Escape (e.g. pointer-events on background scroll lock, aria-labelledby wiring) are custom-maintained; re-audit if new overlay components are added.",
+    "Review was static (no runtime testing in this session); the implementation plan's recorded e2e evidence (tenant-switch race, stale-tab imports) was verified structurally but not re-executed here."
+  ]
+}

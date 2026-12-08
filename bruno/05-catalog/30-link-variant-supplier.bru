@@ -1,0 +1,31 @@
+meta {
+  name: Link variant supplier
+  type: http req
+  seq: 30
+}
+
+post {
+  url: {{baseUrl}}/api/v1/variants/{{variantId}}/suppliers
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "supplier_id": "{{supplierId}}",
+    "supplier_sku": "SUP-BR-1",
+    "lead_time_days": 5
+  }
+}
+
+assert {
+  res.status: eq 201
+}

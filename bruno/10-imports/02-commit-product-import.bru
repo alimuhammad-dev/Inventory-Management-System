@@ -1,0 +1,29 @@
+meta {
+  name: Commit product import
+  type: http req
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/imports/products/commit
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "job_id": "{{importJobId}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

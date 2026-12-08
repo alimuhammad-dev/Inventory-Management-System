@@ -1,0 +1,22 @@
+meta {
+  name: List customers
+  type: http req
+  seq: 35
+}
+
+get {
+  url: {{baseUrl}}/api/v1/customers?limit=10
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

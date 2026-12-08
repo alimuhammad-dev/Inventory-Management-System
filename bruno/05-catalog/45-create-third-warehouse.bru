@@ -1,0 +1,35 @@
+meta {
+  name: Create third warehouse
+  type: http req
+  seq: 45
+}
+
+post {
+  url: {{baseUrl}}/api/v1/warehouses
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "code": "WH3",
+    "name": "Doomed Warehouse"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("wh3Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

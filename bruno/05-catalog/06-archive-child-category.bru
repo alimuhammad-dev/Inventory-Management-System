@@ -1,0 +1,22 @@
+meta {
+  name: Archive child category
+  type: http req
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/categories/{{childCategoryId}}/archive
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

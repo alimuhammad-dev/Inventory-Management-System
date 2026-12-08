@@ -1,0 +1,34 @@
+meta {
+  name: Create second supplier
+  type: http req
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/api/v1/suppliers
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Supplier Two"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("supplier2Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

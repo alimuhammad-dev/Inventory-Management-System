@@ -1,0 +1,29 @@
+meta {
+  name: 403 viewer cannot write catalog
+  type: http req
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/categories
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{viewerToken}}
+}
+
+body:json {
+  {
+    "name": "Denied Category"
+  }
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Filter audit logs by action
+  type: http req
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/audit-logs?action=category.created&limit=10
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}

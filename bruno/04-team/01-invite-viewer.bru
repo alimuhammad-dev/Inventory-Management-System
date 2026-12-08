@@ -1,0 +1,39 @@
+meta {
+  name: Invite viewer
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}/invitations
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "email": "{{viewerEmail}}",
+    "role": "viewer"
+  }
+}
+
+script:pre-request {
+  bru.setVar("viewerEmail", "bruno-viewer-" + Date.now() + "@example.com");
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("invitationToken", body.token);
+}
+
+assert {
+  res.status: eq 201
+}

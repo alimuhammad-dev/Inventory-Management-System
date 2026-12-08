@@ -1,0 +1,42 @@
+meta {
+  name: Create purchase order
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/purchase-orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "supplier_id": "{{supplierId}}",
+    "reference": "PO-BRUNO-1",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "ordered_quantity": 10,
+        "unit_cost": "1.50"
+      }
+    ]
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("poId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Cancel invitation
+  type: http req
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/organizations/{{orgId}}/invitations/{{cancelInvitationId}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

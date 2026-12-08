@@ -1,0 +1,41 @@
+meta {
+  name: Create single_select attribute color
+  type: http req
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/attribute-definitions
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "category_id": "{{categoryId}}",
+    "key": "color",
+    "label": "Color",
+    "data_type": "single_select",
+    "options": [
+      "Red",
+      "Blue"
+    ]
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("attributeColorId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

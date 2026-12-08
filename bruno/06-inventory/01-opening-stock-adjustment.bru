@@ -1,0 +1,46 @@
+meta {
+  name: Opening stock adjustment
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/inventory/adjustments
+  body: json
+  auth: bearer
+}
+
+headers {
+  Idempotency-Key: {{adjustmentKey}}
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "reason": "opening stock",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "warehouse_id": "{{wh1Id}}",
+        "quantity": 100
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("adjustmentKey", "bruno-adj-" + Date.now());
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("adjustmentId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

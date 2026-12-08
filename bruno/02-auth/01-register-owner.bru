@@ -1,0 +1,35 @@
+meta {
+  name: Register owner
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+}
+
+body:json {
+  {
+    "email": "{{ownerEmail}}",
+    "password": "{{ownerPassword}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("ownerEmail", "bruno-owner-" + Date.now() + "@example.com");
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("ownerToken", body.access_token);
+  bru.setVar("ownerUserId", body.user.id);
+  const raw = res.headers["set-cookie"] ?? res.headers["Set-Cookie"] ?? "";
+  const sc = Array.isArray(raw) ? raw.join("; ") : String(raw);
+  const m = sc.match(/csrf_token=([^;]+)/);
+  if (m) { bru.setVar("csrfToken", m[1]); }
+}
+
+assert {
+  res.status: eq 201
+}

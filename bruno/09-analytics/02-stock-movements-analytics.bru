@@ -1,0 +1,34 @@
+meta {
+  name: Stock movements analytics
+  type: http req
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/stock-movements?warehouseId={{wh1Id}}
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("warehouse trend aggregates this run's movements", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  expect(b.granularity).to.equal("day");
+  expect(b.points.length).to.equal(14);
+  const inbound = b.points.reduce((s, p) => s + Number(p.inbound), 0);
+  const outbound = b.points.reduce((s, p) => s + Number(p.outbound), 0);
+  expect(inbound).to.equal(104);
+  expect(outbound).to.equal(12);
+  });
+}

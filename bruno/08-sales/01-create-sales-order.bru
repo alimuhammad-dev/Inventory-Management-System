@@ -1,0 +1,42 @@
+meta {
+  name: Create sales order
+  type: http req
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/sales-orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "customer_id": "{{customerId}}",
+    "reference": "SO-BRUNO-1",
+    "lines": [
+      {
+        "variant_id": "{{variantId}}",
+        "ordered_quantity": 5,
+        "unit_price": "2.50"
+      }
+    ]
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("soId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,30 @@
+meta {
+  name: List products
+  type: http req
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/v1/products?q=Bruno&limit=10
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("list contains the created product", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.some((p) => p.id === bru.getVar("productId"))).to.equal(true);
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: List audit logs
+  type: http req
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/audit-logs?limit=20
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("audit trail has entries", () => {
+  const b = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  const items = Array.isArray(b) ? b : (b.items || []);
+  expect(items.length).to.be.at.least(1);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Archive second customer
+  type: http req
+  seq: 39
+}
+
+post {
+  url: {{baseUrl}}/api/v1/customers/{{customer2Id}}/archive
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,38 @@
+meta {
+  name: Create required attribute brand
+  type: http req
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/attribute-definitions
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "category_id": "{{categoryId}}",
+    "key": "brand",
+    "label": "Brand",
+    "data_type": "text",
+    "required": true
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("attributeBrandId", body.id);
+}
+
+assert {
+  res.status: eq 201
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Create second warehouse
+  type: http req
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/api/v1/warehouses
+  body: json
+  auth: bearer
+}
+
+headers {
+  X-Organization-Id: {{orgId}}
+}
+
+auth:bearer {
+  token: {{ownerToken}}
+}
+
+body:json {
+  {
+    "code": "WH2",
+    "name": "Second Warehouse"
+  }
+}
+
+script:post-response {
+  const body = typeof res.body === "string" ? JSON.parse(res.body || "{}") : (res.body || {});
+  bru.setVar("wh2Id", body.id);
+}
+
+assert {
+  res.status: eq 201
+}
